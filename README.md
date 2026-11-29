@@ -6,6 +6,8 @@
 - **Dataset:** static JSON, no API key, no authentication, refreshed every three hours
 - **MCP server:** `mcp/trends-mcp.mjs` — zero dependencies, stdio transport, four read-only tools
 
+[![kioolfranrip-glitch/trend-radar MCP server](https://glama.ai/mcp/servers/kioolfranrip-glitch/trend-radar/badges/score.svg)](https://glama.ai/mcp/servers/kioolfranrip-glitch/trend-radar)
+
 ## What it does
 
 Trends World collects the single hottest search topic of the day in each of 176 countries and regions, links every entry to its original source, and groups topics that are trending in more than one country at the same time. The site itself is static: all data is pre-rendered JSON, and GitHub Actions rebuilds it every three hours.
