@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # 供 GH_TOKEN 触发 sync.yml 的 workflow_dispatch
 
 concurrency:
   group: daily-report
@@ -34,6 +35,23 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_SITE_TAG: 26ce21d686214feb8954d106b995082f
         run: node tools/report.mjs --days=7
+
+      # 两个定时任务互为看门狗：sync 会补跑日报，日报这一边则在数据陈旧时
+      # 触发一次 sync。GitHub 的 schedule 会静默跳过，只靠一个任务不可靠。
+      - name: Kick the sync if the snapshot is stale
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          age=$(curl -sS --max-time 20 https://trends-world.pages.dev/data/meta.json \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const m=JSON.parse(s);console.log(((Date.now()-m.generatedAt)/3600000).toFixed(1))}catch{console.log('999')}})")
+          echo "snapshot age: ${age}h"
+          if awk -v a="$age" 'BEGIN{exit !(a > 8)}'; then
+            echo "stale — dispatching sync"
+            gh workflow run sync.yml --repo "$GITHUB_REPOSITORY"
+          else
+            echo "fresh enough"
+          fi
 
       - name: Commit report
         run: |
